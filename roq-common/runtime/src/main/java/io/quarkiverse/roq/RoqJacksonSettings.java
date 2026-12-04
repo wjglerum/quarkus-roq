@@ -1,11 +1,11 @@
 package io.quarkiverse.roq;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.MapperFeature;
-import com.fasterxml.jackson.databind.PropertyNamingStrategy;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.cfg.MapperBuilder;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.PropertyNamingStrategy;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.cfg.MapperBuilder;
 
 /**
  * The Jackson settings Roq reads data files with ({@code quarkus.roq.jackson.*}), shared by everything that maps data
@@ -29,13 +29,16 @@ public record RoqJacksonSettings(boolean failOnUnknownProperties, boolean failOn
 
     /**
      * Apply the settings to a mapper builder. java.time types are read from and written as ISO-8601 text.
+     * <p>
+     * The Jackson 2 defaults are restored first (e.g. no alphabetical property sorting, nulls accepted for primitives,
+     * enums written by name), so that data files are read and written as they were before Jackson 3.
      */
     public <B extends MapperBuilder<?, B>> B configure(B builder) {
-        builder.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, failOnUnknownProperties)
+        builder.configureForJackson2()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, failOnUnknownProperties)
                 .configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, failOnEmptyBeans)
                 .configure(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS, acceptCaseInsensitiveEnums)
-                .addModule(new JavaTimeModule())
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS);
         PropertyNamingStrategy strategy = namingStrategy();
         if (strategy != null) {
             builder.propertyNamingStrategy(strategy);

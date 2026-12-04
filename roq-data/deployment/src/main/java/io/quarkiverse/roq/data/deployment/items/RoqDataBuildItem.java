@@ -1,6 +1,5 @@
 package io.quarkiverse.roq.data.deployment.items;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Objects;
@@ -64,7 +63,7 @@ public final class RoqDataBuildItem extends MultiBuildItem {
         return content;
     }
 
-    public Object convert() throws IOException {
+    public Object convert() {
         return this.converter.convert(content);
     }
 

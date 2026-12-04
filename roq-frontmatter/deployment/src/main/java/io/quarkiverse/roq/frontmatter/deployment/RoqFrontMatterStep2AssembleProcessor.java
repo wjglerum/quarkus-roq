@@ -5,7 +5,6 @@ import static io.quarkiverse.roq.frontmatter.deployment.util.RoqFrontMatterLayou
 import static io.quarkiverse.tools.stringpaths.StringPaths.slugify;
 import static io.quarkiverse.tools.stringpaths.StringPaths.toUnixPath;
 
-import java.io.IOException;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -37,6 +36,7 @@ import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
+import tools.jackson.core.JacksonException;
 
 public class RoqFrontMatterStep2AssembleProcessor {
 
@@ -255,7 +255,7 @@ public class RoqFrontMatterStep2AssembleProcessor {
     private Object convert(DataMappingBuildItem dataMappingBuildItem) {
         try {
             return dataMappingBuildItem.getConverter().convert(dataMappingBuildItem.getContent());
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new DataConversionException(
                     RoqException.builder("Unable to convert data file")
                             .detail("Could not convert file %s as an Object"

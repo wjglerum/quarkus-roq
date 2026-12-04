@@ -1,18 +1,16 @@
 package io.quarkiverse.roq.data.deployment.converters;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
-
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.type.CollectionType;
-import com.fasterxml.jackson.databind.type.MapType;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 
 import io.quarkiverse.roq.data.deployment.DataConverter;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.type.CollectionType;
+import tools.jackson.databind.type.MapType;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 public class YamlConverter implements DataConverter {
 
@@ -24,7 +22,7 @@ public class YamlConverter implements DataConverter {
 
     @SuppressWarnings("unchecked")
     @Override
-    public Object convert(byte[] content) throws IOException {
+    public Object convert(byte[] content) {
         JsonNode rootNode = mapper.readTree(content);
         if (rootNode.isObject()) {
             return new JsonObject(mapper.convertValue(rootNode, Map.class));
@@ -37,19 +35,19 @@ public class YamlConverter implements DataConverter {
     }
 
     @Override
-    public <T> T convertToType(byte[] content, Class<T> clazz) throws IOException {
+    public <T> T convertToType(byte[] content, Class<T> clazz) {
         final JavaType javaType = mapper.getTypeFactory().constructType(clazz);
         return mapper.readValue(content, javaType);
     }
 
     @Override
-    public <T> List<T> convertToTypedList(byte[] content, Class<T> clazz) throws IOException {
+    public <T> List<T> convertToTypedList(byte[] content, Class<T> clazz) {
         final CollectionType collectionType = mapper.getTypeFactory().constructCollectionType(List.class, clazz);
         return mapper.readValue(content, collectionType);
     }
 
     @Override
-    public <T> Map<String, T> convertToTypedMap(byte[] content, Class<T> clazz) throws IOException {
+    public <T> Map<String, T> convertToTypedMap(byte[] content, Class<T> clazz) {
         final MapType mapType = mapper.getTypeFactory().constructMapType(Map.class, String.class, clazz);
         return mapper.readValue(content, mapType);
     }

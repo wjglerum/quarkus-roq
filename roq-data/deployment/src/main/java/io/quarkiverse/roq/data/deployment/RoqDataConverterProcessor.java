@@ -1,6 +1,5 @@
 package io.quarkiverse.roq.data.deployment;
 
-import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
@@ -13,6 +12,7 @@ import io.quarkiverse.roq.data.deployment.items.RoqDataBeanBuildItem;
 import io.quarkiverse.roq.exception.RoqException;
 import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
+import tools.jackson.core.JacksonException;
 
 public class RoqDataConverterProcessor {
 
@@ -39,7 +39,7 @@ public class RoqDataConverterProcessor {
                 try {
                     final Object data = mapping.getConverter().convertToType(mapping.getContent(), beanClass);
                     beans.produce(new RoqDataBeanBuildItem(mapping.getName(), beanClass, data, mapping.isRecord()));
-                } catch (IOException e) {
+                } catch (JacksonException e) {
                     throw new DataReadingException(
                             RoqException.builder("Unable to convert data file")
                                     .detail("Could not convert file %s as a %s"
@@ -83,7 +83,7 @@ public class RoqDataConverterProcessor {
             }
             final Object data = constructor.newInstance(collection);
             beans.produce(new RoqDataBeanBuildItem(mapping.getName(), parentClass, data, mapping.isRecord()));
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             String collectionStr = isMap ? "Map<String,%s>" : "List<%s>";
             throw new DataReadingException(
                     RoqException.builder("Unable to read data file")
