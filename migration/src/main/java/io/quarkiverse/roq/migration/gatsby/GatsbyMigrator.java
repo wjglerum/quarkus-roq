@@ -15,6 +15,7 @@ import io.quarkiverse.roq.migration.engine.SiteMigrator;
 import io.quarkiverse.roq.migration.engine.SiteType;
 import io.quarkiverse.roq.migration.engine.SourceSite;
 import io.quarkiverse.roq.migration.engine.TargetSite;
+import tools.jackson.core.JacksonException;
 
 /**
  * Migrates a Gatsby site that renders Markdown with {@code gatsby-transformer-remark}.
@@ -101,7 +102,7 @@ public class GatsbyMigrator extends SiteMigrator {
                     analysis.dependencies().add(MvnpmDependencies.dependency(FONT_AWESOME, version));
                     fontAwesome = FONT_AWESOME + "/css/all.min.css";
                 }
-            } catch (java.io.IOException e) {
+            } catch (JacksonException e) {
                 throw new MigrationException("Cannot read the npm package versions: " + e.getMessage(), e);
             }
         }

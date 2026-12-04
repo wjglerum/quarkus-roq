@@ -11,12 +11,11 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-
 import io.quarkus.qute.Engine;
 import io.quarkus.qute.Template;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * Converts Jekyll _config.yml to Roq application.properties and data/siteConfig.yml.
@@ -99,7 +98,7 @@ public class JekyllConfigConverter {
         }
 
         if (config != null && config.has("url")) {
-            properties.setProperty("site.url", config.get("url").asText());
+            properties.setProperty("site.url", config.get("url").asString());
         }
 
         // Roq sets showtitle + noheader by default, which renders the AsciiDoc title
@@ -152,7 +151,7 @@ public class JekyllConfigConverter {
         siteConfig.put("cname", cnameContent != null ? cnameContent.trim() : "");
 
         // Copy all config keys except those handled by application.properties or ConfigMappings
-        config.fieldNames().forEachRemaining(key -> {
+        config.propertyNames().forEach(key -> {
             if (KEYS_HANDLED_ELSEWHERE.contains(key)) {
                 return;
             }
@@ -242,12 +241,12 @@ public class JekyllConfigConverter {
 
         // Add site description to index page frontmatter (Roq reads site.description from there)
         if (config.has("description")) {
-            addDescriptionToIndexPage(projectDir, config.get("description").asText());
+            addDescriptionToIndexPage(projectDir, config.get("description").asString());
         }
 
         // Add name and simple-name to index page frontmatter (Roq templates use site.data.name and site.data.simple-name)
         if (config.has("title")) {
-            addNameToIndexPage(projectDir, config.get("title").asText());
+            addNameToIndexPage(projectDir, config.get("title").asString());
         }
 
         // Add tagging frontmatter to the tag layout (must run before LiquidToQuteCommand)
@@ -263,7 +262,7 @@ public class JekyllConfigConverter {
             return;
         }
         Path contentDir = projectDir.resolve("content");
-        collections.fieldNames().forEachRemaining(name -> {
+        collections.propertyNames().forEach(name -> {
             if (DEFAULT_COLLECTION_NAME.equals(name)) {
                 return;
             }
@@ -338,13 +337,13 @@ public class JekyllConfigConverter {
         if (!layouts.has("tag")) {
             return;
         }
-        String layoutName = layouts.get("tag").asText();
+        String layoutName = layouts.get("tag").asString();
 
         String link = null;
         if (archives.has("permalinks")) {
             JsonNode permalinks = archives.get("permalinks");
             if (permalinks.has("tag")) {
-                link = permalinks.get("tag").asText().replace(":name", ":tag");
+                link = permalinks.get("tag").asString().replace(":name", ":tag");
             }
         }
 
@@ -379,7 +378,7 @@ public class JekyllConfigConverter {
             return false;
         }
         for (JsonNode plugin : plugins) {
-            if (pluginName.equals(plugin.asText())) {
+            if (pluginName.equals(plugin.asString())) {
                 return true;
             }
         }
@@ -425,9 +424,9 @@ public class JekyllConfigConverter {
         if (!attributes.isObject()) {
             return;
         }
-        attributes.fields().forEachRemaining(entry -> {
+        attributes.properties().forEach(entry -> {
             String key = entry.getKey();
-            String value = entry.getValue().asText();
+            String value = text(entry.getValue());
             if (!value.isEmpty()) {
                 properties.setProperty("quarkus.asciidoc.attributes." + key, value);
             } else if (looksLikeValueAttribute(key)) {
@@ -447,7 +446,7 @@ public class JekyllConfigConverter {
         if (config != null && config.has(COLLECTIONS)) {
             JsonNode collections = config.get(COLLECTIONS);
             if (collections.isObject()) {
-                collections.fields().forEachRemaining(entry -> {
+                collections.properties().forEach(entry -> {
                     String name = entry.getKey();
                     if (DEFAULT_COLLECTION_NAME.equals(name)) {
                         return;
@@ -462,7 +461,7 @@ public class JekyllConfigConverter {
                     properties.setProperty("site.collections." + name, "true");
                     if (collectionConfig.has("layout")) {
                         properties.setProperty("site.collections." + name + ".layout",
-                                collectionConfig.get("layout").asText());
+                                collectionConfig.get("layout").asString());
                     } else {
                         String defaultLayout = getDefaultLayout(config, name);
                         if (defaultLayout != null) {
@@ -493,10 +492,10 @@ public class JekyllConfigConverter {
             if (!scope.has("type")) {
                 continue;
             }
-            String type = scope.get("type").asText();
+            String type = scope.get("type").asString();
             JsonNode values = entry.get("values");
             if (values.has("permalink")) {
-                String permalink = values.get("permalink").asText();
+                String permalink = values.get("permalink").asString();
                 result.put(type, translatePermalinkPlaceholders(permalink));
             }
         }
@@ -521,7 +520,7 @@ public class JekyllConfigConverter {
             return;
         }
         StringBuilder escaped = new StringBuilder();
-        collections.fieldNames().forEachRemaining(name -> {
+        collections.propertyNames().forEach(name -> {
             if (SKIP_ESCAPE_COLLECTIONS.contains(name)) {
                 return;
             }
@@ -552,7 +551,7 @@ public class JekyllConfigConverter {
         }
         StringBuilder ignored = new StringBuilder();
         for (JsonNode entry : exclude) {
-            String pattern = entry.asText();
+            String pattern = text(entry);
             if (pattern.startsWith("_")) {
                 pattern = pattern.substring(1);
             }
@@ -617,14 +616,14 @@ public class JekyllConfigConverter {
             }
 
             // Track config sections that need ConfigMappings (merge with main config sections)
-            overlayConfig.fieldNames().forEachRemaining(key -> {
+            overlayConfig.propertyNames().forEach(key -> {
                 if (!"exclude".equals(key) && overlayConfig.get(key).isObject()) {
                     // Merge fields from both main and profile configs
                     JsonNode existing = configMappingsToGenerate.get(key);
                     if (existing != null && existing.isObject()) {
                         // Merge the two objects - profile config adds to base config
-                        ((com.fasterxml.jackson.databind.node.ObjectNode) existing)
-                                .setAll((com.fasterxml.jackson.databind.node.ObjectNode) overlayConfig.get(key));
+                        ((tools.jackson.databind.node.ObjectNode) existing)
+                                .setAll((tools.jackson.databind.node.ObjectNode) overlayConfig.get(key));
                     } else {
                         configMappingsToGenerate.put(key, overlayConfig.get(key));
                     }
@@ -645,7 +644,7 @@ public class JekyllConfigConverter {
         if (config == null) {
             return lines;
         }
-        config.fieldNames().forEachRemaining(key -> {
+        config.propertyNames().forEach(key -> {
             if ("exclude".equals(key)) {
                 return;
             }
@@ -653,15 +652,15 @@ public class JekyllConfigConverter {
             if (value.isObject()) {
                 // Object sections use the configMappingPrefix to avoid clashing
                 // with the Roq framework's site.* ConfigMapping
-                value.fields().forEachRemaining(field -> {
+                value.properties().forEach(field -> {
                     if (field.getValue().isValueNode()) {
                         // Keep kebab-case keys — SmallRye ConfigMapping expects them
                         lines.add(configMappingPrefix + "." + key + "." + field.getKey()
-                                + "=" + field.getValue().asText());
+                                + "=" + text(field.getValue()));
                     }
                 });
             } else if (value.isValueNode()) {
-                lines.add("site." + key + "=" + value.asText());
+                lines.add("site." + key + "=" + text(value));
             }
         });
         return lines;
@@ -696,10 +695,10 @@ public class JekyllConfigConverter {
                 JsonNode authors = autopages.get("authors");
                 if (authors.has("layouts") && authors.get("layouts").isArray()
                         && authors.get("layouts").size() > 0) {
-                    layout = stripExtension(authors.get("layouts").get(0).asText());
+                    layout = stripExtension(authors.get("layouts").get(0).asString());
                 }
                 if (authors.has("data")) {
-                    dataName = stripExtension(stripPath(authors.get("data").asText()));
+                    dataName = stripExtension(stripPath(authors.get("data").asString()));
                 }
             }
         }
@@ -732,10 +731,10 @@ public class JekyllConfigConverter {
                 continue;
             }
             JsonNode scope = entry.get("scope");
-            if (scope.has("type") && collectionName.equals(scope.get("type").asText())) {
+            if (scope.has("type") && collectionName.equals(scope.get("type").asString())) {
                 JsonNode values = entry.get("values");
                 if (values.has("layout")) {
-                    return values.get("layout").asText();
+                    return values.get("layout").asString();
                 }
             }
         }
@@ -749,8 +748,8 @@ public class JekyllConfigConverter {
     private void copyIfPresent(JsonNode source, Map<String, Object> target, String sourceKey, String targetKey) {
         if (source.has(sourceKey)) {
             JsonNode value = source.get(sourceKey);
-            if (value.isTextual()) {
-                target.put(targetKey, value.asText());
+            if (value.isString()) {
+                target.put(targetKey, value.asString());
             } else if (value.isNumber()) {
                 target.put(targetKey, value.numberValue());
             } else if (value.isBoolean()) {
@@ -811,7 +810,7 @@ public class JekyllConfigConverter {
 
             // Prepare properties for the template
             List<Map<String, String>> properties = new java.util.ArrayList<>();
-            sectionConfig.fields().forEachRemaining(field -> {
+            sectionConfig.properties().forEach(field -> {
                 String propertyName = hyphenToCamelCase(field.getKey());
                 String javaType = inferJavaType(field.getValue());
                 properties.add(Map.of(
@@ -948,7 +947,7 @@ public class JekyllConfigConverter {
     private String deriveProjectName(Path projectDir, JsonNode config) throws IOException {
         // Try to use the site title from config
         if (config != null && config.has("title")) {
-            String title = config.get("title").asText();
+            String title = config.get("title").asString();
             // Convert title to a valid package name
             String packageName = title
                     .toLowerCase()
@@ -977,5 +976,16 @@ public class JekyllConfigConverter {
     static String configMappingPrefix(String projectName) {
         // Strip the leading "io." to get a short prefix like "quarkusio"
         return projectName.startsWith("io.") ? projectName.substring(3) : projectName;
+    }
+
+    /**
+     * The text of a config value as Jackson 2's {@code asText()} gave it: {@code "null"} for a null value and an empty
+     * string for an object or array, so that the converted config is unchanged.
+     */
+    private static String text(JsonNode value) {
+        if (value.isNull()) {
+            return "null";
+        }
+        return value.isContainer() ? "" : value.asString();
     }
 }

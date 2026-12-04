@@ -1,6 +1,5 @@
 package io.quarkiverse.roq.migration.gatsby;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -12,6 +11,7 @@ import java.util.regex.Pattern;
 import io.quarkiverse.roq.migration.MvnpmDependencies;
 import io.quarkiverse.roq.migration.engine.MigrationException;
 import io.quarkiverse.roq.migration.engine.SourceSite;
+import tools.jackson.core.JacksonException;
 
 /**
  * Where the parts of a Gatsby site are, read from the source site during the analyze stage. All paths are relative to
@@ -108,7 +108,7 @@ record GatsbyProject(String root, GatsbyConfig config, List<String> markdownSour
                     String npm = MvnpmDependencies.npmPackage(browserImport.module());
                     try {
                         npmVersions.putIfAbsent(npm, MvnpmDependencies.version(lock, packageJson, npm));
-                    } catch (IOException e) {
+                    } catch (JacksonException e) {
                         throw new MigrationException("Cannot read the npm package versions: " + e.getMessage(), e);
                     }
                 }

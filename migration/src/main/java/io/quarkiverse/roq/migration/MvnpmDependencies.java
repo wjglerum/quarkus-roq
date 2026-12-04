@@ -1,12 +1,10 @@
 package io.quarkiverse.roq.migration;
 
-import java.io.IOException;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.quarkiverse.roq.migration.engine.ProjectDependency;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Maps the npm packages a migrated site used to mvnpm dependencies, which the Quarkus Web Bundler resolves imports
@@ -46,7 +44,7 @@ public final class MvnpmDependencies {
      * @return the version installed according to package-lock.json, else the version package.json asks for without
      *         its range operator (^5.0.0 is 5.0.0); null if neither says
      */
-    public static String version(String packageLock, String packageJson, String npmPackage) throws IOException {
+    public static String version(String packageLock, String packageJson, String npmPackage) {
         if (packageLock != null) {
             JsonNode root = JSON.readTree(packageLock);
             // Lockfile v2 and v3 list packages by path, v1 by name
@@ -54,16 +52,16 @@ public final class MvnpmDependencies {
             if (installed.isMissingNode()) {
                 installed = root.path("dependencies").path(npmPackage).path("version");
             }
-            if (installed.isTextual()) {
-                return installed.asText();
+            if (installed.isString()) {
+                return installed.asString();
             }
         }
         if (packageJson != null) {
             JsonNode root = JSON.readTree(packageJson);
             for (String section : List.of("dependencies", "devDependencies")) {
                 JsonNode wanted = root.path(section).path(npmPackage);
-                if (wanted.isTextual()) {
-                    String version = wanted.asText().replaceFirst("^[\\^~>=<\\s]+", "");
+                if (wanted.isString()) {
+                    String version = wanted.asString().replaceFirst("^[\\^~>=<\\s]+", "");
                     if (version.matches("\\d+(\\.\\d+){0,2}([-+].*)?")) {
                         return version;
                     }

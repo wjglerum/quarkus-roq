@@ -5,12 +5,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLWriteFeature;
 
 /**
  * Merges standalone redirect files into their target files as aliases.
@@ -29,7 +29,7 @@ public class RedirectMerger {
     private static final String FM_DELIMITER = "---\n";
     // No "---" document start marker: the front matter delimiters are written separately
     private static final YAMLMapper YAML_MAPPER = YAMLMapper.builder()
-            .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
+            .disable(YAMLWriteFeature.WRITE_DOC_START_MARKER)
             .build();
 
     /**
@@ -71,7 +71,7 @@ public class RedirectMerger {
         ObjectNode data;
         try {
             data = FrontMatter.read(YAML_MAPPER, content);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             System.out.println("  Warning: failed to parse frontmatter in " + redirectFile + ": " + e.getMessage());
             return false;
         }
@@ -82,13 +82,13 @@ public class RedirectMerger {
         // Try aliases: first (if JekyllFrontMatterCommand already converted it)
         JsonNode aliases = data.get("aliases");
         if (aliases != null && aliases.isArray() && !aliases.isEmpty()) {
-            target = aliases.get(0).asText();
+            target = aliases.get(0).asString();
         }
 
         // Fall back to newUrl: (if not yet converted)
         JsonNode newUrl = data.get("newUrl");
         if (target == null && newUrl != null && !newUrl.isNull()) {
-            target = newUrl.asText();
+            target = newUrl.asString();
         }
 
         if (target == null || target.isEmpty()) {
@@ -180,7 +180,7 @@ public class RedirectMerger {
         }
         try {
             return FrontMatter.read(YAML_MAPPER, content).has("link");
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return false;
         }
     }
@@ -197,7 +197,7 @@ public class RedirectMerger {
         ObjectNode data;
         try {
             data = FrontMatter.read(YAML_MAPPER, content);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return;
         }
 
@@ -207,13 +207,13 @@ public class RedirectMerger {
         ArrayNode aliases = data.arrayNode();
         if (existing != null && existing.isArray()) {
             aliases = (ArrayNode) existing;
-        } else if (existing != null && existing.isTextual()) {
+        } else if (existing != null && existing.isString()) {
             // A single alias written as a string
-            aliases.add(existing.asText());
+            aliases.add(existing.asString());
         }
 
         for (JsonNode existingAlias : aliases) {
-            if (alias.equals(existingAlias.asText())) {
+            if (alias.equals(existingAlias.asString())) {
                 return;
             }
         }
